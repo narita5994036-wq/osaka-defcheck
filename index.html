@@ -2190,9 +2190,10 @@ async function handleReparseByNumber(f){
       const pg=await pdf.getPage(i);
       const ct=await pg.getTextContent();
       const rows={};
-      ct.items.forEach(item=>{const y=Math.round(item.transform[5]);if(!rows[y])rows[y]=[];rows[y].push({x:item.transform[4],t:item.str});});
+      ct.items.forEach(item=>{const y=Math.round(item.transform[5]/4)*4;if(!rows[y])rows[y]=[];rows[y].push({x:item.transform[4],t:item.str});});
       Object.keys(rows).map(Number).sort((a,b)=>b-a).forEach(y=>{const line=rows[y].sort((a,b)=>a.x-b.x).map(i=>i.t).join(' ').trim();if(line)text+=line+'\n';});
     }
+    text=_stitchPdfLines(text);
     const newInv=parseMykita(text);
     if(!newInv||!newInv.items.length){alert('PDFを解析できませんでした。\n正しいMYKITA Proforma Invoice PDFか確認してください。');return;}
     // Find matching invoice by number
@@ -2239,7 +2240,7 @@ async function handleFile(f){
       const ct=await pg.getTextContent();
       const rows={};
       ct.items.forEach(item=>{
-        const y=Math.round(item.transform[5]/2)*2; // 2-unit bucket: tolerates ±1pt Y-offset within same row
+        const y=Math.round(item.transform[5]/4)*4; // 4-unit bucket: tolerates ±2pt Y-offset within same row
         if(!rows[y])rows[y]=[];
         rows[y].push({x:item.transform[4],t:item.str});
       });
@@ -2248,12 +2249,34 @@ async function handleFile(f){
         if(line)text+=line+'\n';
       });
     }
+    text=_stitchPdfLines(text);
     S.rawText=text;
     const inv=parseMykita(text);
     if(inv&&inv.items.length>0){S.invoice=inv;if(registerInvoice(inv)===false){S.invoice=null;S.screen='home';}else{S.screen='checklist';if(_trainingMode&&!_trainPop){setTimeout(()=>{if(!_trainPop){_trainPop={step:TRAIN_STEPS.deliveryCheck,cb:null};render();}},400);}}}
     else{S.screen='parsing';S.parseErr='自動解析できませんでした。手動で入力してください。'}
   }catch(e){S.parseErr='PDF読込エラー: '+e.message;S.screen='parsing'}
   S.loading=false;render();
+}
+
+/* PDF line stitcher: joins rows that pdfjs split across slightly different Y positions.
+   When a table row's tail (delivery#, HS-code, prices) ends up on a separate text line,
+   the item regex cannot match. We detect this by looking for lines that:
+   - Start with an 8-digit number (looks like delivery# or HS-code continuation)
+   - Follow a line that already looks like a partial item row (pos# qty PC/PA item#)
+   - But the preceding line doesn't yet end with JPY (incomplete)
+   Those are merged back onto the preceding line. */
+function _stitchPdfLines(text){
+  const ll=text.split('\n');
+  for(let i=1;i<ll.length;i++){
+    if(/^[ \t]*\d{8}[ \t]/.test(ll[i])
+       &&/^[ \t]*\d{1,2}[ \t]+\d+[ \t]+(PC|PA)[ \t]+\d{8}[ \t]+/.test(ll[i-1])
+       &&!ll[i-1].includes('JPY')){
+      ll[i-1]+=' '+ll[i].trim();
+      ll.splice(i,1);
+      i--;
+    }
+  }
+  return ll.join('\n');
 }
 
 /* MYKITA PROFORMA INVOICE PARSER

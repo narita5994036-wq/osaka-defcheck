@@ -2239,7 +2239,7 @@ async function handleFile(f){
       const ct=await pg.getTextContent();
       const rows={};
       ct.items.forEach(item=>{
-        const y=Math.round(item.transform[5]);
+        const y=Math.round(item.transform[5]/2)*2; // 2-unit bucket: tolerates ±1pt Y-offset within same row
         if(!rows[y])rows[y]=[];
         rows[y].push({x:item.transform[4],t:item.str});
       });
@@ -2269,9 +2269,10 @@ function parseMykita(text){
   const dm=text.match(/\bDate\s+(\d{1,2}\.\d{1,2}\.\d{4})/i);
   if(dm)date=dm[1];
 
-  // Item lines: anchor on Delivery# (8-digit, e.g. 81299521) then HS-Code (8-digit), DE, prices, JPY
-  // Columns: Position Qty Unit Item# [Description Color CustomerRef OrderNo] Delivery# [SUN/RX] [Material] HS-Code DE UnitPrice TotalPrice JPY
-  const re=/^[ \t]*(\d{1,2})[ \t]+(\d+)[ \t]+(PC|PA)[ \t]+(\d{8})[ \t]+(.+?)[ \t]+(\d{8})[ \t]+(SUN[ \t]+|RX[ \t]+)?(?:metal[ \t]+|acetate[ \t]+|MYLON[ \t]+|plastic[ \t]+)?(\d{8})[ \t]+DE[ \t]+(\d+)[ \t]+\d+[ \t]+JPY/gm;
+  // Item lines: anchor on Delivery# (8-digit, e.g. 81299521) then optional HS-Code (8-digit), DE, prices, JPY
+  // Columns: Position Qty Unit Item# [Description Color CustomerRef OrderNo] Delivery# [SUN/RX] [Material] [HS-Code] DE UnitPrice TotalPrice JPY
+  // HS-Code is optional: some PDF rows omit it (e.g. clip-on frames listed as SUN/metal with no code)
+  const re=/^[ \t]*(\d{1,2})[ \t]+(\d+)[ \t]+(PC|PA)[ \t]+(\d{8})[ \t]+(.+?)[ \t]+(\d{8})[ \t]+(SUN[ \t]+|RX[ \t]+)?(?:metal[ \t]+|acetate[ \t]+|MYLON[ \t]+|plastic[ \t]+)?(?:(\d{8})[ \t]+)?DE[ \t]+(\d+)[ \t]+\d+[ \t]+JPY/gm;
   // Pre-extract orphan model names: lines that contain only a MYKITA model name (separated from row data by pdfjs).
   // _RX/_SUN suffix is optional — some PDFs omit it on the orphan line.
   const _orphans=[];
@@ -4308,7 +4309,10 @@ function render(){
   return `<div class="overlay" onclick="if(event.target===this)saveSmReceSheet()" style="z-index:250">
     <div class="sheet">
       <div class="sheet-tit">REPLACEMENT RECEIVING<button class="close-btn" onclick="saveSmReceSheet()">×</button></div>
-      <div style="font-size:10px;letter-spacing:1.5px;color:var(--g400);margin-bottom:4px">${esc(_sr.inv.number||'—')}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;flex-wrap:wrap">
+        <div style="font-size:10px;letter-spacing:1.5px;color:var(--g400);flex-shrink:0">${esc(_sr.inv.number||'—')}</div>
+        <button class="btn out" style="margin-top:0;font-size:9px;letter-spacing:1px;padding:6px 12px" onclick="printDefLabels(_smReceSheet&&_smReceSheet.inv)">LABEL</button>
+      </div>
       <div style="font-size:12px;color:${_srRece===_srDefs.length&&_srDefs.length?'var(--green)':'var(--g600)'};margin-bottom:16px;font-weight:600">${_srRece} / ${_srDefs.length} 入庫済</div>
       ${_srDefs.length===0?`<div style="font-size:12px;color:var(--g400);text-align:center;padding:20px 0">Defective items なし</div>`
         :_srDefs.map(it=>{const _isOpen=_smReceDetail===it.no;const _om2=buildOrderNoMap();const _matches=_om2[it.pn]||[];return`<div style="border-bottom:1px solid var(--g100)">

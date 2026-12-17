@@ -2335,10 +2335,11 @@ function parseMykita(text){
   const dm=text.match(/\bDate\s+(\d{1,2}\.\d{1,2}\.\d{4})/i);
   if(dm)date=dm[1];
 
-  // Item lines: anchor on Delivery# (8-digit, e.g. 81299521) then optional HS-Code (8-digit), DE, prices, JPY
-  // Columns: Position Qty Unit Item# [Description Color CustomerRef OrderNo] Delivery# [SUN/RX] [Material] [HS-Code] DE UnitPrice TotalPrice JPY
+  // Item lines: anchor on Delivery# (8-digit, e.g. 81299521) then optional HS-Code (8-digit), country code (2 uppercase letters), prices, JPY
+  // Columns: Position Qty Unit Item# [Description Color CustomerRef OrderNo] Delivery# [SUN/RX] [Material] [HS-Code] CC UnitPrice TotalPrice JPY
   // HS-Code is optional: some PDF rows omit it (e.g. clip-on frames listed as SUN/metal with no code)
-  const re=/^[ \t]*(\d{1,2})[ \t]+(\d+)[ \t]+(PC|PA)[ \t]+(\d{8})[ \t]+(.+?)[ \t]+(\d{8})[ \t]+(SUN[ \t]+|RX[ \t]+)?(?:metal[ \t]+|acetate[ \t]+|MYLON[ \t]+|plastic[ \t]+)?(?:(\d{8})[ \t]+)?DE[ \t]+(\d+)[ \t]+\d+[ \t]+JPY/gm;
+  // Country code varies: DE (Germany), CZ (Czech Republic), CN (China), etc.
+  const re=/^[ \t]*(\d{1,2})[ \t]+(\d+)[ \t]+(PC|PA)[ \t]+(\d{8})[ \t]+(.+?)[ \t]+(\d{8})[ \t]+(SUN[ \t]+|RX[ \t]+)?(?:metal[ \t]+|acetate[ \t]+|MYLON[ \t]+|plastic[ \t]+)?(?:(\d{8})[ \t]+)?[A-Z]{2}[ \t]+(\d+)[ \t]+\d+[ \t]+JPY/gm;
   // Pre-extract orphan model names: lines that contain only a MYKITA model name (separated from row data by pdfjs).
   // _RX/_SUN suffix is optional — some PDFs omit it on the orphan line.
   const _orphans=[];

@@ -3037,7 +3037,8 @@ function buildEmail(){
     ].filter(l=>l!==''&&!l.endsWith(': ')).join('\n');
   }).join('\n\n');
   S.emailTo='d.duong@mykita.com';
-  S.emailSubj=`🟥DEFECTIVE REPORT/MYKITA Osaka`;
+  {const _d=new Date(),_p=n=>String(n).padStart(2,'0');S.emailSubj=`🟥DEFECTIVE REPORT/MYKITA Osaka //${_p(_d.getDate())}.${_p(_d.getMonth()+1)}.${_d.getFullYear()}`;}
+
   S.emailBody=[
     'Hello Diana-san',
     '',

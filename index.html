@@ -2974,13 +2974,14 @@ function buildClaimEmail(claim){
     `Defective Parts/Conditions : ${f.remark||''}`,
   ].join('\n')).join('\n\n');
   S.emailTo='d.duong@mykita.com';
+  {const _d=new Date(),_p=n=>String(n).padStart(2,'0'),_dt=`//${_p(_d.getDate())}.${_p(_d.getMonth()+1)}.${_d.getFullYear()}`;
   if(isSB){
-    S.emailSubj='🟨SHOP BREAKAGE ORDER/MYKITA Osaka';
+    S.emailSubj=`🟨SHOP BREAKAGE ORDER/MYKITA Osaka ${_dt}`;
     S.emailBody=['Dear Diana-san','','I would like to order below parts as Shop-breakage.','',blocks,'','Damages are shown in the pictures attached at file section.','Please confirm to validate.','','','Best Wishes,',claim.staff||'','MYKITA Osaka'].join('\n');
   }else{
-    S.emailSubj='🟩STOCK CLAIM/MYKITA Osaka';
+    S.emailSubj=`🟩STOCK CLAIM/MYKITA Osaka ${_dt}`;
     S.emailBody=['Dear Diana-san','','I like to report stock claim for the following frame','',blocks,'','Damages are shown in the pictures attached at file section.','Please confirm to validate.','','','Best Wishes,',claim.staff||'','MYKITA Osaka'].join('\n');
-  }
+  }}
   S.showClaimEmail=true;render();
 }
 function claimDefEntryHtml(fid,d,idx,total){

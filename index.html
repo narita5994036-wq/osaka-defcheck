@@ -2823,7 +2823,7 @@ function printDefLabels(inv){
     const rpnVal=it.pn&&it.pn.trim()?it.pn.trim():'';
     const respBadge=`<div class="lc-resp-col">${rpnVal?`<div class="lc-rpn">${esc(rpnVal)}</div>`:''}<div class="lc-resp-row">${['return','sample_full','sample_parts'].map(k=>`<span class="lc-resp ${it.disp===k?_dRespCls[k]:'lc-resp--none'}">${_dRespLbl[k]}</span>`).join('')}</div></div>`;
     return `
-<div class="label-cell">
+<div class="label-cell${rpnVal?' label-cell--has-rpn':''}">
   <div class="lc-header lc-title lc-title--def">DEFECTIVE　${esc(inv.number)}　Pos.${esc(pos)}</div>
   <div class="lc-name-wrap"><div class="lc-name">${esc(it.name)}</div>${respBadge}</div>
   <div class="lc-data">
@@ -2848,6 +2848,7 @@ body{font-family:'Helvetica Neue',Arial,sans-serif;background:#fff;color:#000}
 .page{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(6,1fr);gap:3mm;width:100%;height:calc(297mm - 16mm);page-break-after:always}
 .page:last-child{page-break-after:auto}
 .label-cell{border:1.5px solid #c62828;border-radius:3px;padding:2.5mm 3.5mm;display:flex;flex-direction:column;gap:1.5mm;overflow:hidden;min-height:0}
+.label-cell--has-rpn{box-shadow:0 0 0 2.5px #1565c0}
 .label-cell--empty{border-style:dashed;border-color:#ddd}
 .lc-header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:0.5pt solid #eee;padding-bottom:1mm}
 .lc-inv{font-size:8pt;color:#888;letter-spacing:0.5px}

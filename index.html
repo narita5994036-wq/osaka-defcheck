@@ -441,7 +441,7 @@ function toggleReceiving(no){
       const om=buildOrderNoMap();
       const tag=getDnpSc(it.pn,om);
       if(tag==='DS'||tag==='SB'){
-        const match=(om[it.pn]||[]).find(m=>{const cr=(m.custRef||'').toLowerCase();return tag==='SB'?cr.includes('shop breakage'):(cr.includes('def stock')||cr.includes('stock claim'));});
+        const match=(om[it.pn]||[]).find(m=>{const cr=(m.custRef||'').toLowerCase();return tag==='SB'?_crHas(cr,'shop breakage'):(_crHas(cr,'def stock')||_crHas(cr,'stock claim'));});
         const invNum=match?.invNumber||'';
         alert(invNum?`${invNum}で処理済`:'処理済');
         _dispSw.openNo=null;render();
@@ -699,7 +699,7 @@ function togglePnReceiving(invId,no){
         const om=buildOrderNoMap();
         const tag=getDnpSc(it.pn,om);
         if(tag==='DS'||tag==='SB'){
-          const match=(om[it.pn]||[]).find(m=>{const cr=(m.custRef||'').toLowerCase();return tag==='SB'?cr.includes('shop breakage'):(cr.includes('def stock')||cr.includes('stock claim'));});
+          const match=(om[it.pn]||[]).find(m=>{const cr=(m.custRef||'').toLowerCase();return tag==='SB'?_crHas(cr,'shop breakage'):(_crHas(cr,'def stock')||_crHas(cr,'stock claim'));});
           const invNum=match?.invNumber||'';
           alert(invNum?`${invNum}で処理済`:'処理済');
           return;
@@ -890,15 +890,18 @@ function buildOrderNoMap(){
   }
   return map;
 }
-function isDsSbCustRef(custRef){const cr=(custRef||'').toLowerCase();return cr.includes('def stock')||cr.includes('stock claim')||cr.includes('shop breakage');}
-function _isDefReplaceCustRef(custRef){const cr=(custRef||'').toLowerCase();return cr.includes('def new prod')||cr.includes('def stock')||cr.includes('stock claim');}
-function _getDefReplaceTag(custRef){const cr=(custRef||'').toLowerCase();if(cr.includes('def new prod'))return 'def new prod';if(cr.includes('def stock'))return 'def stock';if(cr.includes('stock claim'))return 'stock claim';return null;}
+// CustRef phrase matcher: tolerates any combo of spaces/periods between words, case-insensitive.
+// cr must already be lowercased; phrase is the canonical lowercase form with spaces.
+function _crHas(cr,phrase){const n=s=>s.replace(/[\s.]/g,'');return cr.includes(phrase)||n(cr).includes(n(phrase));}
+function isDsSbCustRef(custRef){const cr=(custRef||'').toLowerCase();return _crHas(cr,'def stock')||_crHas(cr,'stock claim')||_crHas(cr,'shop breakage');}
+function _isDefReplaceCustRef(custRef){const cr=(custRef||'').toLowerCase();return _crHas(cr,'def new prod')||_crHas(cr,'def stock')||_crHas(cr,'stock claim');}
+function _getDefReplaceTag(custRef){const cr=(custRef||'').toLowerCase();if(_crHas(cr,'def new prod'))return 'def new prod';if(_crHas(cr,'def stock'))return 'def stock';if(_crHas(cr,'stock claim'))return 'stock claim';return null;}
 // スタッフパーソナルオーダー判定: "pu frame{name}", "{name} pu", "{name} pu1" 等
 function _isPuCustRef(custRef){const cr=(custRef||'').trim().toLowerCase();return /\bpu(\s|frame|\d|$)/.test(cr)||/pu\s*frame/.test(cr);}
-function _isStockClaimCustRef(custRef){const cr=(custRef||'').toLowerCase();return cr.includes('stock claim')&&!cr.includes('def stock');}
-function _isShopBreakageCustRef(custRef){const cr=(custRef||'').toLowerCase();return cr.includes('shop breakage')||cr.includes('def stock')||cr.includes('stock claim');}
-function _getBadgeLabel(custRef){const cr=(custRef||'').toLowerCase();if(_isPuCustRef(custRef))return 'Personal Order';if(cr.includes('shop breakage'))return 'Shop Breakage';if(cr.includes('def stock')||cr.includes('stock claim'))return 'Def Stock';if(cr.includes('def new prod'))return 'Def New Prod';return null;}
-function _isDefNewProdCustRef(custRef){const cr=(custRef||'').toLowerCase();return cr.includes('def new prod');}
+function _isStockClaimCustRef(custRef){const cr=(custRef||'').toLowerCase();return _crHas(cr,'stock claim')&&!_crHas(cr,'def stock');}
+function _isShopBreakageCustRef(custRef){const cr=(custRef||'').toLowerCase();return _crHas(cr,'shop breakage')||_crHas(cr,'def stock')||_crHas(cr,'stock claim');}
+function _getBadgeLabel(custRef){const cr=(custRef||'').toLowerCase();if(_isPuCustRef(custRef))return 'Personal Order';if(_crHas(cr,'shop breakage'))return 'Shop Breakage';if(_crHas(cr,'def stock')||_crHas(cr,'stock claim'))return 'Def Stock';if(_crHas(cr,'def new prod'))return 'Def New Prod';return null;}
+function _isDefNewProdCustRef(custRef){const cr=(custRef||'').toLowerCase();return _crHas(cr,'def new prod');}
 function _isWarnCustRef(custRef){return isDsSbCustRef(custRef)||_isPuCustRef(custRef);}
 function _promptSmDone(no,custRef){
   const label=_isPuCustRef(custRef)?'Personal Order (PU)':isDsSbCustRef(custRef)?'def stock / stock claim / shop breakage':'';
@@ -910,8 +913,8 @@ function getDnpSc(pn,orderNoMap){
   if(!pn||!orderNoMap[pn])return null;
   for(const m of orderNoMap[pn]){
     const cr=(m.custRef||'').toLowerCase();
-    if(cr.includes('shop breakage'))return'SB';
-    if(cr.includes('def stock')||cr.includes('stock claim'))return'DS';
+    if(_crHas(cr,'shop breakage'))return'SB';
+    if(_crHas(cr,'def stock')||_crHas(cr,'stock claim'))return'DS';
     if(cr.includes('def')){
       if(cr.includes('new')||cr.includes('prod'))return'DNP';
       if(cr.includes('stock')||cr.includes('claim'))return'SC';
